@@ -2,6 +2,11 @@
 
 Plays your PC's sound on your iPhone over Wi-Fi, with as little delay as possible. From the phone it can go on to headphones or a Bluetooth speaker. While a phone is connected, the PC itself stays silent.
 
+<p align="center">
+  <img src="https://drive.google.com/thumbnail?id=1xAEuPYvAZwNI-g-TyUtbTtGxzBDfe9E-&amp;sz=w1000" height="520" alt="The Windows app with a phone connected: 22 ms of delay, 7 ms of it Wi-Fi and buffer, 15 ms the phone's sound output">
+  <img src="https://drive.google.com/thumbnail?id=1uIFGW3KDlJFqZ_6czMyyXiwmBK7BQKGU&amp;sz=w1000" height="520" alt="The iPhone app playing the PC's sound through the iPhone speaker with 21 ms of delay">
+</p>
+
 **[Download the latest version](https://github.com/CharmedLesh/audio-tunnel/releases/latest)**
 
 This is an early test version for Windows 10/11 and iPhone. Personal and other non-commercial use only, see [Licence](#licence).
@@ -16,6 +21,10 @@ You need a Windows PC and an iPhone on the same network, with any VPN off.
 2. The installer isn't signed yet, so Windows may show "Windows protected your PC". Check that you downloaded it from this page, then choose **More info → Run anyway**.
 3. Open **Audio Tunnel** from the Start menu. A small window with a QR code appears next to the clock.
 
+   <p align="center">
+     <img src="https://drive.google.com/thumbnail?id=1ejCCZBeDWFOss7oKp5TRCBGSV0uH_pze&amp;sz=w1000" height="400" alt="The Windows app with the QR code, recent phones and settings">
+   </p>
+
 ### iPhone
 
 The app isn't in the App Store yet. You install it with your own free Apple ID:
@@ -24,6 +33,10 @@ The app isn't in the App Store yet. You install it with your own free Apple ID:
 2. Install [Sideloadly](https://sideloadly.io), connect the iPhone with a cable, drag the file in and click **Start**.
 3. On the iPhone, trust your Apple ID in **Settings → General → VPN & Device Management**. If iOS asks for it, also turn on **Settings → Privacy & Security → Developer Mode**.
 4. Open Audio Tunnel, tap **Scan code** and point the camera at the code on the PC. Allow access to the camera and the local network.
+
+   <p align="center">
+     <img src="https://drive.google.com/thumbnail?id=1g-EtwQX6WWsrsJ348bOZZPi4jJtkqToa&amp;sz=w1000" height="520" alt="The iPhone app before the first connection, with three steps and the Scan code button">
+   </p>
 
 A free Apple ID signs the app for 7 days. After that, install it again the same way.
 
@@ -38,10 +51,17 @@ A free Apple ID signs the app for 7 days. After that, install it again the same 
 
 | Phone output | Delay | Of which |
 |---|---|---|
-| iPhone speaker | 20 ms | |
-| Bluetooth speaker | 118 ms | 88 ms is Bluetooth itself |
+| iPhone speaker | 20–22 ms | 15 ms is the iPhone's sound output |
+| Bluetooth speaker | 96–118 ms | 88 ms is Bluetooth itself |
 
 Measured on one iPhone over home Wi-Fi. The app calculates these numbers; they weren't measured with a microphone.
+
+Both apps show where the delay comes from, here with a Bluetooth speaker:
+
+<p align="center">
+  <img src="https://drive.google.com/thumbnail?id=1fOBKTvc6Pyg2jOcnUqYOKYW5Gu6iHXcw&amp;sz=w1000" height="520" alt="The Windows app with a Bluetooth speaker: 96 ms of delay, 88 ms of it Bluetooth">
+  <img src="https://drive.google.com/thumbnail?id=1-UUmmw1gFtOQM46BrxhohzaBOcWR0J2_&amp;sz=w1000" height="520" alt="The iPhone app with a Bluetooth speaker: 96 ms of delay, 88 ms of it Bluetooth">
+</p>
 
 ## How it works
 
