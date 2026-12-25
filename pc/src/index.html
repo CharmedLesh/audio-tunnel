@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Звук с ПК</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f5f5f2; --fg:#1b1d1c; --dim:#666b68; --line:#d9dbd6; --accent:#0b6b4f; --on:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141615; --fg:#eceeeb; --dim:#9aa09c; --line:#2f3331; --accent:#5fd0a8; --on:#10251d; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.4 system-ui,sans-serif; }
+  main { max-width:440px; margin:auto; padding:max(28px,env(safe-area-inset-top)) 20px 32px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  #status { color:var(--dim); margin:0 0 28px; min-height:1.4em; }
+  #total { font-size:76px; line-height:1; font-weight:650; font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+  #total small { font-size:24px; font-weight:400; letter-spacing:0; color:var(--dim); }
+  .note { color:var(--dim); font-size:15px; margin:8px 0 24px; }
+  button { width:100%; padding:16px; border:0; border-radius:12px; background:var(--accent); color:var(--on); font:600 18px system-ui; }
+  dl { margin:28px 0; }
+  dl div { display:flex; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--line); }
+  dd { margin:0; font-variant-numeric:tabular-nums; }
+  label { display:flex; justify-content:space-between; align-items:center; min-height:44px; }
+  input[type=range] { width:100%; accent-color:var(--accent); height:44px; }
+  input[type=checkbox] { width:24px; height:24px; accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Звук с ПК</h1>
+  <p id="status">Нажмите кнопку, чтобы включить звук</p>
+  <div id="total">– <small>мс</small></div>
+  <p class="note" id="note">Задержка от захвата на ПК до выхода звука</p>
+  <button id="play">Включить звук</button>
+  <dl>
+    <div><dt>Сеть туда и обратно</dt><dd id="rtt">–</dd></div>
+    <div><dt>Разброс доставки</dt><dd id="jitter">–</dd></div>
+    <div><dt>Запас в буфере</dt><dd id="buffer">–</dd></div>
+    <div><dt>Вывод звука</dt><dd id="output">–</dd></div>
+    <div><dt>Прерывания звука</dt><dd id="gaps">0</dd></div>
+  </dl>
+  <label>Подбирать буфер автоматически <input type="checkbox" id="auto" checked></label>
+  <label for="target"><span>Буфер</span><span id="targetText"></span></label>
+  <input type="range" id="target" min="5" max="200" value="40">
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const key = new URLSearchParams(location.search).get('k');
+let ctx, gain, ws, playing = false;
+let target = 40;               // ms of audio kept ahead of the playhead
+let next = 0;                  // context frame where the next packet starts
+let level = null;              // smoothed buffer level, ms
+let tail = [0, 0];             // last sample of the previous packet, per channel
+let gaps = 0, lastGap = 0, latency = null;
+let pings = [], delays = [];
+let firstPacket = 0;           // when this connection started playing
+let tuned = false;             // the starting buffer was fitted to this network
+
+const setTarget = ms => { target = Math.min(200, Math.max(5, ms)); $('target').value = target; $('targetText').textContent = Math.round(target) + ' мс'; };
+setTarget(target);
+$('target').oninput = e => { $('auto').checked = false; setTarget(+e.target.value); next = 0; };
+
+$('play').onclick = async () => {
+  if (playing) { stop('Звук выключен'); return; }
+  playing = true;
+  $('play').textContent = 'Выключить';
+  // Play even when the iPhone's silent switch is on (Safari 16.4+).
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  openContext(48000);
+  connect();
+};
+
+function openContext(rate) {
+  if (ctx) ctx.close();
+  ctx = new (window.AudioContext || webkitAudioContext)({ latencyHint: 'interactive', sampleRate: rate });
+  gain = ctx.createGain();
+  gain.connect(ctx.destination);
+  ctx.resume();
+  next = 0;
+}
+
+function stop(text) {
+  playing = false;
+  if (ws) ws.close();
+  if (ctx) ctx.close();
+  ws = ctx = null;
+  $('play').textContent = 'Включить звук';
+  $('status').textContent = text;
+}
+
+function connect() {
+  $('status').textContent = 'Подключаюсь…';
+  const socket = ws = new WebSocket(`ws://${location.host}/ws?k=${key}`);
+  socket.binaryType = 'arraybuffer';
+  pings = []; delays = []; tuned = false; firstPacket = 0; next = 0; lastGap = performance.now();
+  socket.onopen = () => { $('status').textContent = 'Подключено'; ping(); };
+  socket.onmessage = e => socket === ws && receive(e.data);
+  socket.onclose = () => {
+    if (socket !== ws || !playing) return;
+    $('status').textContent = 'Связь потеряна, подключаюсь снова…';
+    setTimeout(() => playing && socket === ws && connect(), 1000);
+  };
+}
+
+function ping() {
+  if (ws && ws.readyState === 1) ws.send(new Float64Array([performance.now()]).buffer);
+}
+setInterval(ping, 250);
+
+function receive(data) {
+  const now = performance.now(), view = new DataView(data);
+  const time = view.getFloat64(8, true);
+  if (view.getUint32(0, true) === 1) {
+    const sent = view.getFloat64(16, true);
+    pings.push({ rtt: now - sent, offset: time - (sent + now) / 2 });
+    if (pings.length > 40) pings.shift();
+    return;
+  }
+  if (!ctx) return;
+  const rate = view.getUint32(4, true);
+  if (rate !== ctx.sampleRate) openContext(rate);
+  if (ctx.state !== 'running') { ctx.resume(); next = 0; return; }
+  const clock = bestPing();
+  const age = clock ? now - (time - clock.offset) : null;
+  if (age !== null) { delays.push(age); if (delays.length > 500) delays.shift(); }
+  schedule(new Int16Array(data, 16), rate, now, age);
+}
+
+// The fastest round trip gives the most accurate clock offset.
+const bestPing = () => pings.length ? pings.reduce((a, b) => b.rtt < a.rtt ? b : a) : null;
+
+function schedule(pcm, rate, now, age) {
+  const perMs = rate / 1000, playhead = ctx.currentTime * rate;
+  let ahead = (next - playhead) / perMs;
+  const fresh = next === 0;
+  if (fresh || ahead < 0) {
+    if (!fresh) {
+      gaps++; lastGap = now;
+      if ($('auto').checked) setTarget(target + 5);
+    }
+    next = Math.ceil(playhead + target * perMs);
+    ahead = level = target;
+  } else if (ahead > target + 40) {
+    return; // a late burst arrived: skip a packet to catch up
+  }
+  level += (ahead - level) * 0.02;
+  // After three seconds the jitter is known: go straight to the buffer it needs.
+  if ($('auto').checked && !tuned && now - (firstPacket ||= now) > 3000) {
+    tuned = true;
+    setTarget(Math.min(target, jitter() + 12));
+  }
+  if ($('auto').checked && now - lastGap > 15000 && target > 10) { setTarget(target - 2); lastGap = now - 10000; }
+
+  // Follow clock drift one frame at a time, and a changed target at up to 0.5 %.
+  const n = pcm.length / 2;
+  const off = level - target, step = Math.abs(off) > 5 ? Math.ceil(n * 0.005) : 1;
+  const m = off > 2 ? n - step : off < -2 ? n + step : n;
+  const buffer = ctx.createBuffer(2, m, rate);
+  for (let c = 0; c < 2; c++) {
+    const out = buffer.getChannelData(c);
+    for (let i = 0; i < m; i++) {
+      const x = (i + 1) * n / m - 1, k = Math.floor(x), f = x - k;
+      const a = k < 0 ? tail[c] : pcm[k * 2 + c] / 32768;
+      out[i] = f > 1e-6 ? a + (pcm[(k + 1) * 2 + c] / 32768 - a) * f : a;
+    }
+    tail[c] = pcm[(n - 1) * 2 + c] / 32768;
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(gain);
+  source.start(next / rate);
+  if (age !== null) latency = age + ahead + outputMs();
+  next += m;
+}
+
+const jitter = () => {
+  const s = [...delays].sort((a, b) => a - b);
+  return s[Math.floor(s.length * .99)] - s[0];
+};
+const outputMs = () => (ctx.outputLatency || ctx.baseLatency || 0) * 1000;
+const ms = v => v === null ? '–' : v.toFixed(1) + ' мс';
+
+setInterval(() => {
+  if (!playing || !ctx) return;
+  const clock = bestPing();
+  $('rtt').textContent = ms(clock ? clock.rtt : null);
+  if (delays.length > 50) $('jitter').textContent = ms(jitter());
+  $('buffer').textContent = ms(level);
+  $('output').textContent = ctx.outputLatency ? ms(outputMs()) : 'Safari не сообщает точно';
+  $('gaps').textContent = gaps;
+  if (latency !== null) $('total').firstChild.textContent = Math.round(latency) + ' ';
+}, 300);
+</script>
+</body>
+</html>

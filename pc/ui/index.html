@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Audio Tunnel</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="text.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="pc" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM12 16v4M8 20h8" /></symbol>
+      <symbol id="phone" viewBox="0 0 24 24"><path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2" /></symbol>
+      <symbol id="speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a7.8 7.8 0 0 1 0 11" /></symbol>
+      <symbol id="bluetooth" viewBox="0 0 24 24"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 6.500v.01" /></symbol>
+      <symbol id="headphones" viewBox="0 0 24 24"><path d="M4 18v-5a8 8 0 0 1 16 0v5M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" /></symbol>
+    </svg>
+
+    <main id="panel">
+      <header>
+        <svg id="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle class="ring" cx="16" cy="16" r="14" />
+          <circle class="ring" cx="16" cy="16" r="9.5" />
+          <circle class="dot" cx="16" cy="16" r="5" />
+        </svg>
+        <h1>Audio Tunnel</h1>
+        <button id="hide" class="icon" data-title="hide"><svg><use href="#down" /></svg></button>
+      </header>
+
+      <p id="problem" role="alert" hidden></p>
+      <section id="phones" hidden></section>
+      <button id="another" class="text" aria-expanded="false" hidden></button>
+
+      <section id="pair" class="card">
+        <svg id="qr" role="img" data-title="qr"><path /></svg>
+        <div>
+          <h2 id="computer"></h2>
+          <p id="ip" class="dim"></p>
+          <p data-text="scan"></p>
+          <button id="copy" class="text"></button>
+        </div>
+      </section>
+
+      <section id="recent" hidden>
+        <h3 data-text="recent"></h3>
+        <ul></ul>
+      </section>
+
+      <section class="card settings">
+        <label><span data-text="playOnPc"></span><input id="playOnPc" type="checkbox" role="switch" /></label>
+        <label><span data-text="autostart"></span><input id="autostart" type="checkbox" role="switch" /></label>
+        <div id="theme" role="radiogroup" aria-labelledby="theme-name">
+          <span id="theme-name" data-text="theme"></span>
+          <div class="choice">
+            <label><input type="radio" name="theme" value="system" /><span data-text="system"></span></label>
+            <label><input type="radio" name="theme" value="light" /><span data-text="light"></span></label>
+            <label><input type="radio" name="theme" value="dark" /><span data-text="dark"></span></label>
+          </div>
+        </div>
+        <div id="language" role="radiogroup" aria-labelledby="language-name">
+          <span id="language-name" data-text="language"></span>
+          <div class="choice">
+            <label><input type="radio" name="language" value="en" /><span lang="en">English</span></label>
+            <label><input type="radio" name="language" value="uk" /><span lang="uk">Українська</span></label>
+            <label><input type="radio" name="language" value="ru" /><span lang="ru">Русский</span></label>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span id="version" class="dim"></span>
+        <button id="quit" class="text" data-text="quit"></button>
+      </footer>
+    </main>
+  </body>
+</html>
