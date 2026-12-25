@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Audio Tunnel",
+    "slug": "audio-tunnel",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.audiotunnel.receiver",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ],
+        "NSLocalNetworkUsageDescription": "Audio Tunnel receives sound from your computer over the local network.",
+        "CFBundleDevelopmentRegion": "en"
+      }
+    },
+    "platforms": [
+      "ios",
+      "web"
+    ],
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera is used to scan the QR code shown on your PC.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140,
+          "backgroundColor": "#E8EFEE",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0C2730"
+          }
+        }
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d5af9424-bd1a-4d60-bca1-6ddc62313c1e"
+      }
+    },
+    "owner": "turlesh",
+    "locales": {
+      "ru": "./locales/ru.json",
+      "uk": "./locales/uk.json"
+    }
+  }
+}

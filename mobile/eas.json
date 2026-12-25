@@ -1,0 +1,34 @@
+{
+  "cli": {
+    "version": ">=16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "simulator": {
+      "ios": {
+        "simulator": true
+      },
+      "distribution": "internal"
+    },
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true
+    },
+    "unsigned": {
+      "withoutCredentials": true,
+      "distribution": "internal",
+      "ios": {
+        "config": "unsigned-ios.yml"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

@@ -1,0 +1,41 @@
+# An unsigned device build, to be signed with a free Apple ID (Sideloadly, AltStore).
+build:
+  name: Unsigned iPhone app
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/prebuild
+    - run:
+        name: Install pods
+        working_directory: ./ios
+        command: pod install
+    - run:
+        name: Build without signing
+        working_directory: ./ios
+        command: |
+          set -eo pipefail
+          workspace=$(ls -d *.xcworkspace | head -1)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/derived \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+            build > build.log 2>&1 || { grep -E 'error:|BUILD FAILED' build.log | sort -u | head -50; tail -30 build.log; exit 1; }
+          grep -E 'modules/tunnel-audio.*warning:' build.log | sort -u || true
+    - run:
+        name: Package
+        working_directory: ./ios
+        command: |
+          set -eo pipefail
+          app=$(ls -d build/derived/Build/Products/Release-iphoneos/*.app | head -1)
+          test -f "$app/main.jsbundle"
+          grep -rqa TunnelAudioModule "$app"
+          mkdir -p build/Payload
+          cp -R "$app" build/Payload/
+          cd build
+          zip -qry AudioTunnel-unsigned.ipa Payload
+          ls -lh AudioTunnel-unsigned.ipa
+    - eas/upload_artifact:
+        name: Upload the app
+        inputs:
+          type: application-archive
+          path: ios/build/AudioTunnel-unsigned.ipa
