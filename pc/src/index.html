@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Звук с ПК</title>
+<title>Audio Tunnel</title>
 <style>
   :root { color-scheme: light dark; --bg:#f5f5f2; --fg:#1b1d1c; --dim:#666b68; --line:#d9dbd6; --accent:#0b6b4f; --on:#fff; }
   @media (prefers-color-scheme: dark) { :root { --bg:#141615; --fg:#eceeeb; --dim:#9aa09c; --line:#2f3331; --accent:#5fd0a8; --on:#10251d; } }
@@ -26,20 +26,20 @@
 </head>
 <body>
 <main>
-  <h1>Звук с ПК</h1>
-  <p id="status">Нажмите кнопку, чтобы включить звук</p>
-  <div id="total">– <small>мс</small></div>
-  <p class="note" id="note">Задержка от захвата на ПК до выхода звука</p>
-  <button id="play">Включить звук</button>
+  <h1>Audio Tunnel</h1>
+  <p id="status">Tap the button to listen</p>
+  <div id="total">– <small>ms</small></div>
+  <p class="note" id="note">Delay from the PC to the sound you hear</p>
+  <button id="play">Start sound</button>
   <dl>
-    <div><dt>Сеть туда и обратно</dt><dd id="rtt">–</dd></div>
-    <div><dt>Разброс доставки</dt><dd id="jitter">–</dd></div>
-    <div><dt>Запас в буфере</dt><dd id="buffer">–</dd></div>
-    <div><dt>Вывод звука</dt><dd id="output">–</dd></div>
-    <div><dt>Прерывания звука</dt><dd id="gaps">0</dd></div>
+    <div><dt>Network round trip</dt><dd id="rtt">–</dd></div>
+    <div><dt>Delivery variation</dt><dd id="jitter">–</dd></div>
+    <div><dt>Audio in buffer</dt><dd id="buffer">–</dd></div>
+    <div><dt>Sound output</dt><dd id="output">–</dd></div>
+    <div><dt>Dropouts</dt><dd id="gaps">0</dd></div>
   </dl>
-  <label>Подбирать буфер автоматически <input type="checkbox" id="auto" checked></label>
-  <label for="target"><span>Буфер</span><span id="targetText"></span></label>
+  <label>Adjust the buffer automatically <input type="checkbox" id="auto" checked></label>
+  <label for="target"><span>Buffer</span><span id="targetText"></span></label>
   <input type="range" id="target" min="5" max="200" value="40">
 </main>
 <script>
@@ -55,14 +55,14 @@ let pings = [], delays = [];
 let firstPacket = 0;           // when this connection started playing
 let tuned = false;             // the starting buffer was fitted to this network
 
-const setTarget = ms => { target = Math.min(200, Math.max(5, ms)); $('target').value = target; $('targetText').textContent = Math.round(target) + ' мс'; };
+const setTarget = ms => { target = Math.min(200, Math.max(5, ms)); $('target').value = target; $('targetText').textContent = Math.round(target) + ' ms'; };
 setTarget(target);
 $('target').oninput = e => { $('auto').checked = false; setTarget(+e.target.value); next = 0; };
 
 $('play').onclick = async () => {
-  if (playing) { stop('Звук выключен'); return; }
+  if (playing) { stop('Sound is off'); return; }
   playing = true;
-  $('play').textContent = 'Выключить';
+  $('play').textContent = 'Stop sound';
   // Play even when the iPhone's silent switch is on (Safari 16.4+).
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
   openContext(48000);
@@ -83,20 +83,20 @@ function stop(text) {
   if (ws) ws.close();
   if (ctx) ctx.close();
   ws = ctx = null;
-  $('play').textContent = 'Включить звук';
+  $('play').textContent = 'Start sound';
   $('status').textContent = text;
 }
 
 function connect() {
-  $('status').textContent = 'Подключаюсь…';
+  $('status').textContent = 'Connecting…';
   const socket = ws = new WebSocket(`ws://${location.host}/ws?k=${key}`);
   socket.binaryType = 'arraybuffer';
   pings = []; delays = []; tuned = false; firstPacket = 0; next = 0; lastGap = performance.now();
-  socket.onopen = () => { $('status').textContent = 'Подключено'; ping(); };
+  socket.onopen = () => { $('status').textContent = 'Connected'; ping(); };
   socket.onmessage = e => socket === ws && receive(e.data);
   socket.onclose = () => {
     if (socket !== ws || !playing) return;
-    $('status').textContent = 'Связь потеряна, подключаюсь снова…';
+    $('status').textContent = 'Connection lost. Reconnecting…';
     setTimeout(() => playing && socket === ws && connect(), 1000);
   };
 }
@@ -177,7 +177,7 @@ const jitter = () => {
   return s[Math.floor(s.length * .99)] - s[0];
 };
 const outputMs = () => (ctx.outputLatency || ctx.baseLatency || 0) * 1000;
-const ms = v => v === null ? '–' : v.toFixed(1) + ' мс';
+const ms = v => v === null ? '–' : v.toFixed(1) + ' ms';
 
 setInterval(() => {
   if (!playing || !ctx) return;
@@ -185,7 +185,7 @@ setInterval(() => {
   $('rtt').textContent = ms(clock ? clock.rtt : null);
   if (delays.length > 50) $('jitter').textContent = ms(jitter());
   $('buffer').textContent = ms(level);
-  $('output').textContent = ctx.outputLatency ? ms(outputMs()) : 'Safari не сообщает точно';
+  $('output').textContent = ctx.outputLatency ? ms(outputMs()) : 'Not reported';
   $('gaps').textContent = gaps;
   if (latency !== null) $('total').firstChild.textContent = Math.round(latency) + ' ';
 }, 300);

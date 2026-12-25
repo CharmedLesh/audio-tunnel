@@ -45,7 +45,7 @@ A free Apple ID signs the app for 7 days. After that, install it again the same 
 - The sound isn't encrypted on its way through your network. Use it on networks you trust.
 - The link and QR code contain a key. Anyone on your network who has it can listen. To change it, quit the app and delete `%APPDATA%\audio-tunnel\key.bin`.
 - The PC's sound returns 3 seconds after the phone disconnects, or at once when you quit. To hear both, turn on **Play on this PC too**.
-- Both apps are in English, Ukrainian and Russian. The simple page that opens if you follow the link in a browser is only in Russian for now.
+- Both apps are in English, Ukrainian and Russian. The simple page that opens if you follow the link in a browser is in English only.
 
 ## Delay
 
